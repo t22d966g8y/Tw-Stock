@@ -162,6 +162,10 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
 .bt .now td{background:color-mix(in srgb,var(--warn) 8%,transparent)}
 .bt td .nm{display:block}
 .promptbox{width:100%;min-height:160px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);padding:8px;font-family:var(--f-num);font-size:12px;color:var(--fg)}
+.tabs.sub{border-bottom:0;gap:6px;margin-top:-6px}
+.tabs.sub .tab{border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:14px}
+.tabs.sub .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.stockbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 .foot{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 @media (max-width:520px){.quote .px{font-size:26px}.brand h1{font-size:21px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -170,25 +174,30 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
 <div class="wrap">
   <header class="top">
     <div class="brand"><h1>台股分析台</h1><span>持股行情・技術面・基本面・持股風險</span></div>
+  </header>
+  <nav class="tabs" id="mainTabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-p="hold">我的持股</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="stock">個股分析</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="pf">持股設定</button>
+  </nav>
+  <div class="status" id="status" hidden></div>
+  <div class="stockbar" id="stockBar" hidden>
     <form class="q" id="qform" autocomplete="off">
       <div class="field"><label for="codeIn">代號</label><input id="codeIn" class="num" inputmode="numeric" placeholder="2883" maxlength="6"></div>
       <div class="field"><label for="nameIn">名稱</label><input id="nameIn" placeholder="選填，搜新聞用"></div>
       <button class="btn primary" id="goBtn" type="submit">抓取並分析</button>
     </form>
-  </header>
-  <div class="recent" id="recent" hidden></div>
-  <div class="status" id="status" hidden></div>
+    <div class="recent" id="recent" hidden></div>
+  </div>
 
   <div class="quote" id="quote"></div>
   <div class="livebar" id="liveBar" hidden><span class="small muted num" id="liveInfo"></span><button class="btn sm" id="liveBtn" type="button">更新即時價</button><label class="small muted chk" for="liveAuto">自動更新<select id="liveAuto" class="sel"><option value="0">關閉（手動）</option><option value="1">每 1 分鐘</option><option value="5">每 5 分鐘</option><option value="15">每 15 分鐘</option><option value="30">每 30 分鐘</option></select></label></div>
-  <nav class="tabs" role="tablist">
-    <button class="tab" role="tab" id="t-hold" aria-selected="true" data-p="hold">我的持股</button>
-    <button class="tab" role="tab" id="t-sum" aria-selected="false" data-p="sum">綜合評估</button>
+  <nav class="tabs sub" id="subTabs" role="tablist" hidden>
+    <button class="tab" role="tab" id="t-sum" aria-selected="true" data-p="sum">綜合評估</button>
     <button class="tab" role="tab" id="t-tech" aria-selected="false" data-p="tech">技術分析</button>
     <button class="tab" role="tab" id="t-chip" aria-selected="false" data-p="chip">籌碼面</button>
     <button class="tab" role="tab" id="t-fund" aria-selected="false" data-p="fund">基本面・股利</button>
     <button class="tab" role="tab" id="t-news" aria-selected="false" data-p="news">新聞影響</button>
-    <button class="tab" role="tab" id="t-pf" aria-selected="false" data-p="pf">持股風險</button>
   </nav>
 
   <!-- 我的持股 -->
@@ -296,7 +305,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
     </div>
   </section>
 
-  <!-- 持股風險 -->
+  <!-- 持股設定 -->
   <section class="panel" id="p-pf" hidden>
     <div class="grid2">
       <div class="card">
@@ -318,9 +327,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
       <h3><span>AI 再平衡與避險建議（複製到 Claude）</span><span class="ctrls"><button class="btn sm primary" id="aiPfBtn" type="button" disabled>產生提示詞</button><button class="btn sm" id="aiPfStop" type="button" hidden>停止</button></span></h3>
       <div class="ai-out" id="aiPf"><p class="placeholder">分析完成後可產生：組合弱點、過度曝險、隱藏相關性、再平衡方案，以及因應大盤下跌 20% 的避險選項比較。</p></div>
     </div>
-  </section>
-
-  <details class="card" id="cfgCard">
+    <details class="card" id="cfgCard" open>
     <summary>設定（即時報價轉接程式、FinMind 權杖、持股匯入匯出）</summary>
     <div class="vinputs" style="margin-top:10px">
       <label for="cfgWorker" style="flex:1 1 320px">即時報價轉接程式網址（留空＝使用本機 http://127.0.0.1:8787）<input id="cfgWorker" style="width:100%" placeholder="http://127.0.0.1:8787"></label>
@@ -331,6 +338,8 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="hExport" type="button">匯出持股</button><button class="btn sm" id="hImport" type="button">匯入持股</button></div>
     <textarea id="hJson" class="promptbox" style="min-height:80px;margin-top:8px" placeholder='[{"c":"2883","sh":"38000","cost":"20.5"}]'></textarea>
   </details>
+  </section>
+
 
   <p class="foot">資料來源：證交所基本市況報導（即時價，經本機轉接程式）、FinMind（日 K、除權息、三大法人、融資融券、營收、財報、本益比、股利、新聞）。技術指標以還原權值價計算。指標由本頁程式計算。以上為依歷史資料與公開資訊的分析，非投資建議，請自行判斷。</p>
 </div>
@@ -473,7 +482,7 @@ async function refreshLive(silent){
   catch(e){if(!silent)setStatus(e.code==="live"?esc(e.message):mcpMsg(e),"err");$("#liveInfo").textContent="即時價更新失敗"}
   finally{liveBusy=false;$("#liveBtn").disabled=false}}
 function renderLive(){const el=$("#liveInfo"),q=S.live;
-  if(S.demo||!S.code){$("#liveBar").hidden=true;return}$("#liveBar").hidden=!$("#p-hold").hidden||!$("#p-pf").hidden;
+  if(S.demo||!S.code){$("#liveBar").hidden=true;return}$("#liveBar").hidden=!isStockView();
   el.innerHTML=q&&q.date===S.bars.at(-1).date?`<span class="dot ${isMarketOpen()?"on":""}"></span>即時 ${esc(q.time)}${q.est?"（買賣價中間值）":""}・買 ${fx(q.bid)}／賣 ${fx(q.ask)}`:`收盤資料（${S.bars.at(-1).date}）`}
 $("#liveBtn").onclick=()=>refreshLive(false);
 const autoSel=(id,key,fn,cond)=>{const el=$("#"+id);el.value=String(store.get(key,0));if(!el.value)el.value="0";el.onchange=()=>store.set(key,+el.value);
@@ -1152,7 +1161,7 @@ function holdPositions(){const nz=v=>parseFloat(String(v??"").replace(/,/g,""));
 function otcKnown(c){const m=store.get("cache2:"+c,null)?.meta?.market;return m==="上櫃"?true:m==="上市"?false:null}
 let holdBusy=false;
 async function refreshHold(silent){
-  const P=holdPositions();if(!P.length){if(!silent)setStatus("請先在「持股風險」分頁輸入持股代號與股數。","err");return}
+  const P=holdPositions();if(!P.length){if(!silent)setStatus("請先在「持股設定」分頁輸入持股代號與股數。","err");return}
   if(holdBusy)return;holdBusy=true;$("#holdLiveBtn").disabled=true;
   try{const list=P.flatMap(p=>{const o=otcKnown(p.c);return o==null?[{code:p.c,otc:false},{code:p.c,otc:true}]:[{code:p.c,otc:o}]});
     const live=await fetchLive(list);const prev=store.get("holdLive",{live:{}}).live||{};
@@ -1208,19 +1217,23 @@ function renderHoldDash(){
   if(ex)$("#holdInfo").innerHTML='<b>目前是範例持股</b>，按「編輯持股」改成你自己的。'+$("#holdInfo").innerHTML;}
 $("#holdLiveBtn").onclick=()=>refreshHold(false);
 $("#holdTechBtn").onclick=()=>refreshHoldTech();
-$("#holdEditBtn").onclick=()=>document.querySelector('.tab[data-p="pf"]').click();
+$("#holdEditBtn").onclick=()=>showPanel("pf");
 $("#holdTable").addEventListener("click",e=>{const c=e.target.closest("[data-go]")?.dataset.go;if(!c)return;
-  $("#codeIn").value=c;$("#nameIn").value=store.get("names",{})[c]||"";nameDirty=false;document.querySelector('.tab[data-p="sum"]').click();load(c)});
+  $("#codeIn").value=c;$("#nameIn").value=store.get("names",{})[c]||"";nameDirty=false;showPanel("sum");load(c)});
 autoSel("holdAuto","holdAutoMin",()=>refreshHold(true),()=>!$("#p-hold").hidden);
 $("#hold").addEventListener("input",()=>renderHoldDash());$("#hold").addEventListener("click",()=>setTimeout(renderHoldDash,0));
 
 /* ---------- 分頁、最近查詢、啟動 ---------- */
-document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;
-  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",String(t===b)));
-  ["hold","sum","tech","chip","fund","news","pf"].forEach(p=>$("#p-"+p).hidden=p!==b.dataset.p);store.set("tab",b.dataset.p);if(b.dataset.p==="tech")drawCharts();if(b.dataset.p==="chip")drawChip();if(b.dataset.p==="fund")drawFund();if(b.dataset.p==="hold")renderHoldDash();applyChrome(b.dataset.p)});
-function applyChrome(p){const portfolio=p==="hold"||p==="pf";$("#quote").hidden=portfolio;$("#liveBar").hidden=portfolio||S.demo||!S.code;
-  $("#qform").hidden=p==="hold";$("#recent").hidden=p==="hold"||!store.get("recent",[]).length}
-function renderRecent(){const r=store.get("recent",[]),el=$("#recent");if(!r.length||!$("#p-hold").hidden){el.hidden=true;return}const nm=store.get("names",{});
+const SUBS=["sum","tech","chip","fund","news"];
+function showPanel(p){if(p==="stock")p=store.get("subtab","sum");const main=SUBS.includes(p)?"stock":p;
+  document.querySelectorAll("#mainTabs .tab").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.p===main)));
+  document.querySelectorAll("#subTabs .tab").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.p===p)));
+  ["hold","sum","tech","chip","fund","news","pf"].forEach(x=>$("#p-"+x).hidden=x!==p);store.set("tab",p);if(SUBS.includes(p))store.set("subtab",p);
+  applyChrome(p);if(p==="tech")drawCharts();if(p==="chip")drawChip();if(p==="fund")drawFund();if(p==="hold")renderHoldDash()}
+document.addEventListener("click",e=>{const b=e.target.closest("#mainTabs .tab, #subTabs .tab");if(b)showPanel(b.dataset.p)});
+const isStockView=()=>!$("#subTabs").hidden;
+function applyChrome(p){const st=SUBS.includes(p);$("#subTabs").hidden=!st;$("#stockBar").hidden=!st;$("#quote").hidden=!st;$("#liveBar").hidden=!st||S.demo||!S.code;renderRecent()}
+function renderRecent(){const r=store.get("recent",[]),el=$("#recent");if(!r.length){el.hidden=true;return}const nm=store.get("names",{});
   el.innerHTML='<span class="small muted">最近：</span>'+r.map(c=>`<button class="chip num" type="button" data-c="${esc(c)}">${esc(c)}${nm[c]?" "+esc(nm[c]):""}</button>`).join("");el.hidden=false}
 $("#recent").addEventListener("click",e=>{const c=e.target.closest(".chip")?.dataset.c;if(!c)return;$("#codeIn").value=c;$("#nameIn").value=store.get("names",{})[c]||"";load(c)});
 $("#qform").addEventListener("submit",e=>{e.preventDefault();load($("#codeIn").value)});
@@ -1245,8 +1258,7 @@ $("#hImport").onclick=()=>{try{const h=JSON.parse($("#hJson").value);if(!Array.i
   else{useBars(demoBars(),null,{demo:true});setStatus("<b>目前顯示範例資料（模擬走勢，非真實股價）。</b>輸入股票代號後按「抓取並分析」，就會改用真實日 K。","demo")}
   renderSum();renderChip();renderFund();renderLive();
   S.holdLive=store.get("holdLive",{live:{}}).live||{};renderHoldDash();
-  const tab=store.get("tab","hold");if(tab!=="hold")document.querySelector(`.tab[data-p="${tab}"]`)?.click();
-  applyChrome(tab);
+  const tab=store.get("tab","hold");showPanel(tab);
 
 })();
 </script>

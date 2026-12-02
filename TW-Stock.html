@@ -221,7 +221,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
     <div class="sumgrid" id="sumCards"></div>
     <p class="note" id="sumNote" style="margin:0"></p>
     <div class="card ai">
-      <h3><span>AI 綜合判讀（複製到 Claude）</span><span class="ctrls"><button class="btn sm primary" id="aiSumBtn" type="button">產生提示詞</button><button class="btn sm" id="aiSumStop" type="button" hidden>停止</button></span></h3>
+      <h3><span>AI 綜合判讀（AI）</span><span class="ctrls"><button class="btn sm primary" id="aiSumBtn" type="button">產生判讀</button><button class="btn sm" id="aiSumStop" type="button" hidden>停止</button></span></h3>
       <div class="ai-out" id="aiSum"><p class="placeholder">Claude 會同時看技術面、籌碼面、基本面、評價與股利（若已抓新聞也會納入），指出各面向是否一致，並從長期持有角度給出加碼、續抱或減碼的條件。</p></div>
     </div>
   </section>
@@ -281,7 +281,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
     </div>
 
     <div class="card ai">
-      <h3><span>AI 技術判讀（複製到 Claude）</span><span class="ctrls"><button class="btn sm primary" id="aiTechBtn" type="button">產生提示詞</button><button class="btn sm" id="aiTechStop" type="button" hidden>停止</button></span></h3>
+      <h3><span>AI 技術判讀（AI）</span><span class="ctrls"><button class="btn sm primary" id="aiTechBtn" type="button">產生判讀</button><button class="btn sm" id="aiTechStop" type="button" hidden>停止</button></span></h3>
       <div class="ai-out" id="aiTech"><p class="placeholder">按「產生判讀」，Claude 會依上面計算出的數值，拆解趨勢、支撐壓力與動能，給出買進／持有／賣出訊號與理由。數字全部來自程式計算，不由 AI 自行估算。</p></div>
     </div>
 
@@ -300,7 +300,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
       <div class="news" id="newsList"><p class="muted small">先在上方輸入代號，再按「抓取新聞」。來源為 FinMind 彙整的個股新聞。</p></div>
     </div>
     <div class="card ai">
-      <h3><span>AI 新聞影響評估（複製到 Claude）</span><span class="ctrls"><button class="btn sm primary" id="aiNewsBtn" type="button" disabled>產生提示詞</button><button class="btn sm" id="aiNewsStop" type="button" hidden>停止</button></span></h3>
+      <h3><span>AI 新聞影響評估（AI）</span><span class="ctrls"><button class="btn sm primary" id="aiNewsBtn" type="button" disabled>產生判讀</button><button class="btn sm" id="aiNewsStop" type="button" hidden>停止</button></span></h3>
       <div class="ai-out" id="aiNews"><p class="placeholder">抓到新聞後可評估：每則的短期與長期影響、預期價格波動區間（由歷史波動率計算），以及長期持有者可考慮的部位做法。</p></div>
     </div>
   </section>
@@ -324,13 +324,15 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
       <p class="note">相關係數高於 0.7 代表兩檔常同漲同跌，分散效果有限。</p>
     </div>
     <div class="card ai">
-      <h3><span>AI 再平衡與避險建議（複製到 Claude）</span><span class="ctrls"><button class="btn sm primary" id="aiPfBtn" type="button" disabled>產生提示詞</button><button class="btn sm" id="aiPfStop" type="button" hidden>停止</button></span></h3>
+      <h3><span>AI 再平衡與避險建議（AI）</span><span class="ctrls"><button class="btn sm primary" id="aiPfBtn" type="button" disabled>產生判讀</button><button class="btn sm" id="aiPfStop" type="button" hidden>停止</button></span></h3>
       <div class="ai-out" id="aiPf"><p class="placeholder">分析完成後可產生：組合弱點、過度曝險、隱藏相關性、再平衡方案，以及因應大盤下跌 20% 的避險選項比較。</p></div>
     </div>
     <details class="card" id="cfgCard" open>
-    <summary>設定（富果金鑰、即時報價轉接程式、FinMind 權杖、持股匯入匯出）</summary>
+    <summary>設定（富果金鑰、Gemini 金鑰、即時報價轉接程式、FinMind 權杖、持股匯入匯出）</summary>
     <div class="vinputs" style="margin-top:10px">
       <label for="cfgWorker" style="flex:1 1 320px">即時報價轉接程式網址（留空＝使用本機 http://127.0.0.1:8787）<input id="cfgWorker" style="width:100%" placeholder="http://127.0.0.1:8787"></label>
+      <label for="cfgGem" style="flex:1 1 240px">Gemini API 金鑰（選填，填了 AI 判讀可直接在網頁顯示）<input id="cfgGem" style="width:100%" type="password" autocomplete="off"></label>
+      <label for="cfgGemModel" style="flex:1 1 200px">Gemini 模型<span style="display:flex;gap:6px"><select id="cfgGemModel" class="sel" style="flex:1;margin:0;height:32px"></select><button class="btn sm" id="cfgGemLoad" type="button">載入模型</button></span></label>
       <label for="cfgFugle" style="flex:1 1 240px">富果 API 金鑰（建議填，手機也能看即時價）<input id="cfgFugle" style="width:100%" type="password" autocomplete="off"></label>
       <label for="cfgToken" style="flex:1 1 240px">FinMind 權杖（選填，可提高查詢上限）<input id="cfgToken" style="width:100%" type="password" autocomplete="off"></label>
     </div>
@@ -511,7 +513,7 @@ autoSel("liveAuto","liveAutoMin",()=>refreshLive(true),()=>true);
 function useBars(bars,meta,{demo=false}={}){
   S.bars=bars;S.meta=meta;S.demo=demo;S.D=analyze(bars);S.W=analyze(weekly(bars));
   if(S.btCode!==S.code||demo){S.bt=null;S.btCode=S.code;if(typeof renderBacktest==="function"){$("#btOut").innerHTML='<p class="muted small">按「執行回測」，檢驗各技術訊號在這檔股票過去出現後的實際報酬與勝率，並與隨機進場比較。5 年回測會另外抓一次資料。</p>'}}
-  renderTech();renderSum();if(typeof renderVal==="function")renderVal();$("#aiTech").innerHTML='<p class="placeholder">按「產生提示詞」，把這檔的計算結果和分析指令整理好，複製到 Claude 對話取得判讀。</p>'}
+  renderTech();renderSum();if(typeof renderVal==="function")renderVal();$("#aiTech").innerHTML='<p class="placeholder">按「產生判讀」：有設定 Gemini 金鑰時直接在這裡顯示 AI 判讀；沒有時會整理好提示詞，讓你複製到 AI 對話。</p>'}
 async function load(code){
   code=code.trim().toUpperCase();if(!/^[0-9A-Z]{4,6}$/.test(code)){setStatus("請輸入 4–6 碼的股票代號，例如 2883。","err");return}
   const nm=store.get("names",{}),typed=nameDirty&&code===$("#codeIn").value.trim().toUpperCase()?$("#nameIn").value.trim():"";
@@ -672,11 +674,36 @@ function md(t){const L=esc(t).split("\n"),o=[];let list=null;const inl=s=>s.repl
   close();return o.join("")}
 function aiErr(e){const c=e&&e.code;if(c==="not_granted"||c==="sampling_disabled"||c==="capability_disabled")return"這個頁面沒有取得使用 Claude 的許可，或目前檢視環境不支援。";
   if(c==="rate_limited")return"呼叫太頻繁或已達用量上限，請稍後再試。";if(c==="refused")return"Claude 無法回應這個內容。";if(c==="cancelled")return"";if(c==="prompt_too_large")return"送出的資料太多，請縮短期間後再試。";return`判讀中斷（${esc(c||"unknown")}${e&&e.message?"："+esc(e.message):""}），請再按一次。`}
-async function runAI(outSel,btnSel,stopSel,prompt){const out=$(outSel);
-  out.innerHTML=`<p class="small muted" style="margin:0 0 6px">已整理好數據與分析指令。按「複製」後，貼到 <a href="https://claude.ai/new" target="_blank" rel="noopener">Claude 對話</a> 即可取得判讀。</p>
+function copyPromptUI(out,prompt,lead){
+  out.innerHTML=`<p class="small muted" style="margin:0 0 6px">${lead||"已整理好數據與分析指令。按「複製」後，貼到 <a href=\"https://claude.ai/new\" target=\"_blank\" rel=\"noopener\">Claude 對話</a> 即可取得判讀。"}</p>
     <textarea class="promptbox" readonly>${esc(prompt)}</textarea><div style="margin-top:6px;display:flex;gap:8px;align-items:center"><button class="btn sm primary" type="button" data-copy>複製提示詞</button><span class="small muted" data-copymsg></span></div>`;
   const ta=out.querySelector("textarea"),msg=out.querySelector("[data-copymsg]");
-  out.querySelector("[data-copy]").onclick=async()=>{try{await navigator.clipboard.writeText(prompt);msg.textContent="已複製，請貼到 Claude 對話。"}catch(e){ta.focus();ta.select();msg.textContent="請按 Ctrl+C（Mac：Cmd+C）複製已選取的文字。"}}}
+  out.querySelector("[data-copy]").onclick=async()=>{try{await navigator.clipboard.writeText(prompt);msg.textContent="已複製，請貼到 AI 對話。"}catch(e){ta.focus();ta.select();msg.textContent="請按 Ctrl+C（Mac：Cmd+C）複製已選取的文字。"}}}
+const GEM="https://generativelanguage.googleapis.com/v1beta";
+async function gemErr(r){let m="";try{m=(await r.json()).error?.message||""}catch(e){}
+  if(r.status===400&&/API key/i.test(m))return"Gemini API 金鑰無效，請到「持股設定」檢查。";
+  if(r.status===429)return"Gemini 查詢次數已達上限（免費額度有每分鐘與每日限制），請稍後再試。";
+  if(r.status===403)return"這把 Gemini 金鑰沒有權限使用此模型或 API。";
+  if(r.status===404)return"找不到所選的 Gemini 模型，請到「持股設定」按「載入模型」重新選擇。";
+  return`Gemini 回應錯誤 ${r.status}${m?"："+esc(m):""}`}
+async function runAI(outSel,btnSel,stopSel,prompt){const out=$(outSel),btn=$(btnSel),stop=$(stopSel);
+  const key=(store.get("gemkey","")||"").trim(),model=(store.get("gemmodel","")||"").trim();
+  if(!key||!model){copyPromptUI(out,prompt,key&&!model?"尚未選擇 Gemini 模型，請到「持股設定」按「載入模型」。也可以先複製下方提示詞貼到 AI 對話：":null);return}
+  const ctl=new AbortController();btn.disabled=true;stop.hidden=false;stop.onclick=()=>ctl.abort();
+  out.innerHTML=`<p class="placeholder">Gemini（${esc(model)}）分析中…</p>`;let text="";
+  try{const r=await fetch(`${GEM}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,{method:"POST",signal:ctl.signal,
+      headers:{"x-goog-api-key":key,"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.3}})});
+    if(!r.ok){out.innerHTML=`<p class="note">${await gemErr(r)}</p>`;return}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+    for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith("data:"))continue;
+        try{const j=JSON.parse(line.slice(5));const parts=j.candidates?.[0]?.content?.parts||[];for(const pt of parts)if(pt.text&&!pt.thought)text+=pt.text;
+          const fr=j.candidates?.[0]?.finishReason;if(fr&&fr!=="STOP"&&fr!=="MAX_TOKENS")text+=`\n\n（回應中止：${fr}）`}catch(e){}}
+      if(text)out.innerHTML=md(text)}
+    if(!text)out.innerHTML='<p class="note">Gemini 沒有回傳內容，請再試一次或換一個模型。</p>';
+    else out.innerHTML=md(text)+`<p class="note">由 Gemini（${esc(model)}）產生。</p>`}
+  catch(e){if(e.name==="AbortError")out.innerHTML=text?md(text)+'<p class="note">已停止。</p>':"";else out.innerHTML=(text?md(text):"")+`<p class="note">連線中斷：${esc(e.message||"")}</p>`}
+  finally{btn.disabled=false;stop.hidden=true}}
 const RULES=`規則：只使用下方提供的數據，不得自行編造任何價格、指標或財報數字；資料沒有的就說沒有。使用繁體中文。格式只用「### 標題」「- 條列」「1. 編號」「**粗體**」，不要表格。台股慣例紅漲綠跌。最後一行固定寫：「以上為依歷史資料與公開資訊的分析，非投資建議，請自行判斷。」`;
 function techPayload(){const A=S.D,b=A.bars;return{代號:S.demo?"範例（模擬資料）":S.code,名稱:S.name||S.meta?.en||"",資料截止日:b.at(-1).date,
   日線:summary(S.D),週線:summary(S.W),日線其他:S.ex,訊號回測:btPayload(),近10日K:b.slice(-10).map(x=>[x.date,x.o,x.h,x.l,x.c,Math.round(x.v/1000)+"張"])}}
@@ -1260,8 +1287,19 @@ let nameDirty=false;
 $("#nameIn").addEventListener("input",()=>{nameDirty=true});
 $("#codeIn").addEventListener("input",()=>{const c=$("#codeIn").value.trim().toUpperCase();$("#nameIn").value=store.get("names",{})[c]||"";nameDirty=false});
 
-$("#cfgWorker").value=store.get("worker","");$("#cfgFugle").value=store.get("fuglekey","");$("#cfgToken").value=store.get("fmtoken","");
-$("#cfgSave").onclick=()=>{store.set("fuglekey",$("#cfgFugle").value.trim());store.set("worker",$("#cfgWorker").value.trim());store.set("fmtoken",$("#cfgToken").value.trim());$("#cfgMsg").textContent="已儲存。"};
+$("#cfgWorker").value=store.get("worker","");$("#cfgGem").value=store.get("gemkey","");
+function fillGemModels(list,sel){const el=$("#cfgGemModel");el.innerHTML=list.length?list.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join(""):'<option value="">（請先填金鑰再按「載入模型」）</option>';if(sel)el.value=sel}
+fillGemModels(store.get("gemmodels",[]),store.get("gemmodel",""));
+$("#cfgGemModel").onchange=()=>store.set("gemmodel",$("#cfgGemModel").value);
+$("#cfgGemLoad").onclick=async()=>{const key=$("#cfgGem").value.trim();store.set("gemkey",key);if(!key){$("#cfgMsg").textContent="請先填入 Gemini API 金鑰。";return}
+  $("#cfgMsg").textContent="載入 Gemini 模型清單中…";
+  try{const r=await fetch(`${GEM}/models?pageSize=200`,{headers:{"x-goog-api-key":key}});if(!r.ok){$("#cfgMsg").innerHTML=await gemErr(r);return}
+    const j=await r.json();const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/gemini/i.test(m.name)&&!/(image|tts|audio|embedding|live|vision|robotics|computer)/i.test(m.name)).map(m=>m.name.replace(/^models\//,""));
+    const score=m=>(/pro/.test(m)?2:/flash/.test(m)&&!/lite/.test(m)?3:1)*10-(/preview|exp/.test(m)?5:0)+parseFloat((m.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);
+    ms.sort((a,b)=>score(b)-score(a));store.set("gemmodels",ms);const cur=store.get("gemmodel","");const pick=ms.includes(cur)?cur:ms[0]||"";store.set("gemmodel",pick);fillGemModels(ms,pick);
+    $("#cfgMsg").textContent=ms.length?`已載入 ${ms.length} 個模型，預設選用 ${pick}，可自行更換。`:"這把金鑰沒有可用的文字模型。"}
+  catch(e){$("#cfgMsg").textContent="連不到 Gemini："+(e.message||"")}};$("#cfgFugle").value=store.get("fuglekey","");$("#cfgToken").value=store.get("fmtoken","");
+$("#cfgSave").onclick=()=>{store.set("gemkey",$("#cfgGem").value.trim());if($("#cfgGemModel").value)store.set("gemmodel",$("#cfgGemModel").value);store.set("fuglekey",$("#cfgFugle").value.trim());store.set("worker",$("#cfgWorker").value.trim());store.set("fmtoken",$("#cfgToken").value.trim());$("#cfgMsg").textContent="已儲存。"};
 $("#cfgTest").onclick=async()=>{store.set("fuglekey",$("#cfgFugle").value.trim());store.set("worker",$("#cfgWorker").value.trim());$("#cfgMsg").textContent="測試中…";
   try{const r=await fetchLive([{code:"2330",otc:false}]);$("#cfgMsg").textContent=r["2330"]?`成功（來源：${S.liveSrc}）：台積電 ${r["2330"].px}（${r["2330"].time}）`:"有連上，但沒有取得報價，請確認 Worker 程式內容。"}
   catch(e){$("#cfgMsg").innerHTML=mcpMsg(e)}};

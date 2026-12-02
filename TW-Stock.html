@@ -1470,10 +1470,10 @@ $("#tTable").addEventListener("click",e=>{const ed=e.target.closest("[data-edit]
     delArm=null;trades=trades.filter(t=>t.id!==id);tMsg("已刪除一筆交易。");saveTrades()}});
 function renderTrades(){const L=S.ledger||{},ex=exampleTrades&&!store.get("trades",null);
   const list=[...trades].sort((a,b)=>(b.date||"9")<(a.date||"9")?-1:1);
-  $("#tNote").innerHTML=(ex?'<b>目前是範例交易</b>，新增第一筆你自己的交易後，範例會自動清除。':"")+(tradeMigrated||trades.some(t=>!t.date)?'<b>有交易缺少日期</b>（從舊版持股轉入的期初持股）。請按「編輯」補上買進日期，股利才算得出來。':"");
-  $("#tTable").innerHTML=list.length?`<thead><tr><th>日期</th><th>股票</th><th>買賣</th><th>股數</th><th>成交價</th><th>手續費</th><th>交易稅</th><th>金額</th><th></th></tr></thead><tbody>`+
+  $("#tNote").innerHTML=(ex?'<b>目前是範例交易</b>，新增第一筆你自己的交易後，範例會自動清除。':"")+(trades.some(t=>!t.date)?'<b>有交易缺少日期</b>（從舊版持股轉入的期初持股）。請按「編輯」補上買進日期，股利才算得出來。':"");
+  $("#tTable").innerHTML=list.length?`<thead><tr><th>日期</th><th>股票</th><th>買賣</th><th>股數</th><th>成交價</th><th>手續費</th><th>交易稅</th><th>收付金額</th><th></th></tr></thead><tbody>`+
     list.map(t=>{const amt=t.side==="buy"?-(t.sh*t.px+(+t.fee||0)):(t.sh*t.px-(+t.fee||0)-(+t.tax||0));return`<tr><td class="num">${t.date||'<span class="up">未填</span>'}</td><td class="num">${esc(t.c)}</td><td class="${t.side==="buy"?"up":"down"}">${t.side==="buy"?"買進":"賣出"}</td>
-      <td class="num">${fint(t.sh)}</td><td class="num">${fx(t.px)}</td><td class="num">${fint(t.fee)}</td><td class="num">${fint(t.tax)}</td><td class="num ${cls(amt)}">${fsign(amt)}</td>
+      <td class="num">${fint(t.sh)}</td><td class="num">${fx(t.px)}</td><td class="num">${fint(t.fee)}</td><td class="num">${fint(t.tax)}</td><td class="num"><span class="small muted">${amt<0?"應付":"應收"}</span> ${fint(Math.abs(amt))}</td>
       <td style="white-space:nowrap"><button class="go" type="button" data-edit="${esc(t.id)}">編輯</button> <button class="go" type="button" data-del="${esc(t.id)}">刪除</button></td></tr>`}).join("")+"</tbody>":'<tbody><tr><td class="muted">還沒有交易紀錄。</td></tr></tbody>';
   const S2=Object.values(L).sort((a,b)=>a.c<b.c?-1:1);
   $("#tSum").innerHTML=S2.length?`<thead><tr><th>股票</th><th>目前股數</th><th>平均成本</th><th>已實現損益</th><th>已領現金股利</th><th>待入帳股利</th><th>配股</th></tr></thead><tbody>`+

@@ -400,6 +400,7 @@ details.help ul{margin:4px 0 0;padding-left:18px}details.help li{margin:2px 0}de
         <label for="tSide">買賣<select id="tSide"><option value="buy">買進</option><option value="sell">賣出</option><option value="in">轉入（換券商）</option></select></label>
         <label for="tSh">股數<input id="tSh" class="num" inputmode="numeric" placeholder="1000"></label>
         <label for="tPx"><span id="tPxL">成交價</span><input id="tPx" class="num" inputmode="decimal"></label>
+        <label for="tTot" id="tTotL" hidden>成本總額<input id="tTot" class="num" inputmode="decimal" placeholder="例 56386"></label>
         <label for="tFee">手續費<input id="tFee" class="num" inputmode="numeric" placeholder="自動"></label>
         <label for="tTax">交易稅<input id="tTax" class="num" inputmode="numeric" placeholder="自動"></label>
         <span class="tbtns"><button class="btn primary" id="tSubmit" type="submit">新增</button><button class="btn" id="tCancel" type="button" hidden>取消</button></span>
@@ -409,7 +410,7 @@ details.help ul{margin:4px 0 0;padding-left:18px}details.help li{margin:2px 0}de
       <div class="tscroll" style="margin-top:8px"><table class="htable" id="tTable"></table></div>
       <h3 style="margin-top:14px">各股彙總（平均成本法）</h3>
       <div class="tscroll"><table class="htable" id="tSum"></table></div>
-      <p class="note">換券商轉過來的股票，「買賣」選「轉入」，價格填原券商的平均成本，日期填轉入日；不會被當成付款，損益行事曆也從轉入當天的市值開始算。<br>現金股利與配股依你在除息日前一天的持股、從 FinMind 除權息資料自動計算，為稅前金額；實際入帳可能扣除二代健保補充保費（單筆 2 萬元以上扣 2.11%）與匯費。</p>
+      <p class="note">換券商轉過來的股票，「買賣」選「轉入」，填新券商帳上的成本總額（或均價），日期填轉入日；不會被當成付款，損益行事曆也從轉入當天的市值開始算。<br>現金股利與配股依你在除息日前一天的持股、從 FinMind 除權息資料自動計算，為稅前金額；實際入帳可能扣除二代健保補充保費（單筆 2 萬元以上扣 2.11%）與匯費。</p>
     </div>
     <div class="grid2">
       <div class="card"><h3><span>組合摘要</span><button class="btn sm primary" id="pfBtn" type="button">分析組合風險</button></h3><div id="pfSum"><p class="muted small">按「分析組合風險」後，這裡會顯示組合波動、Beta、大盤跌 20% 的估計跌幅、集中度與各檔風險貢獻。</p></div></div>
@@ -1450,11 +1451,14 @@ function fillAuto(){const c=$("#tCode").value.trim().toUpperCase(),sh=parseFloat
   if(!(sh>0&&px>0))return;if(!$("#tFee").dataset.manual)$("#tFee").value=autoFee(px,sh);
   if(!$("#tTax").dataset.manual)$("#tTax").value=$("#tSide").value==="sell"?autoTax(c,px,sh):0;
   if($("#tSide").value==="in"){if(!$("#tFee").dataset.manual)$("#tFee").value=0;if(!$("#tTax").dataset.manual)$("#tTax").value=0}}
-$("#tSide").addEventListener("change",()=>{$("#tPxL").textContent=$("#tSide").value==="in"?"原始成本（均價）":"成交價"});
+function sideUI(){const i=$("#tSide").value==="in";$("#tPxL").textContent=i?"成本均價":"成交價";$("#tTotL").hidden=!i;if(i)syncTot()}
+function syncTot(){const sh=parseFloat($("#tSh").value),px=parseFloat($("#tPx").value);if(sh>0&&px>0&&document.activeElement!==$("#tTot"))$("#tTot").value=Math.round(sh*px)}
+$("#tSide").addEventListener("change",sideUI);$("#tPx").addEventListener("input",syncTot);$("#tSh").addEventListener("input",()=>{if(parseFloat($("#tTot").value)>0&&$("#tSide").value==="in"){const sh=parseFloat($("#tSh").value);if(sh>0)$("#tPx").value=+(parseFloat($("#tTot").value)/sh).toFixed(6)}});
+$("#tTot").addEventListener("input",()=>{const t=parseFloat($("#tTot").value),sh=parseFloat($("#tSh").value);if(t>0&&sh>0)$("#tPx").value=+(t/sh).toFixed(6)});
 for(const id of["tCode","tSh","tPx","tSide"])$("#"+id).addEventListener("input",fillAuto);
 for(const id of["tFee","tTax"])$("#"+id).addEventListener("input",e=>{e.target.dataset.manual=e.target.value?"1":""});
 $("#feeDisc").value=store.get("feeDisc","");$("#feeDisc").addEventListener("input",()=>{store.set("feeDisc",$("#feeDisc").value.trim());$("#tFee").dataset.manual="";fillAuto()});
-function resetForm(){editId=null;$("#tForm").reset();$("#tDate").value=todayTW();$("#tFee").dataset.manual="";$("#tTax").dataset.manual="";$("#tSubmit").textContent="新增";$("#tCancel").hidden=true}
+function resetForm(){editId=null;$("#tForm").reset();$("#tDate").value=todayTW();$("#tFee").dataset.manual="";$("#tTax").dataset.manual="";$("#tSubmit").textContent="新增";$("#tCancel").hidden=true;sideUI()}
 $("#tCancel").onclick=resetForm;
 $("#tForm").addEventListener("submit",e=>{e.preventDefault();const c=$("#tCode").value.trim().toUpperCase(),sh=parseFloat($("#tSh").value),px=parseFloat($("#tPx").value),date=$("#tDate").value;
   if(!/^[0-9A-Z]{4,6}$/.test(c)){tMsg("請輸入正確的股票代號。",1);return}if(!(sh>0)){tMsg("股數要大於 0（1 張＝1,000 股）。",1);return}if(!(px>0)){tMsg("請輸入成交價。",1);return}if(!date){tMsg("請選擇日期。",1);return}
@@ -1466,7 +1470,7 @@ $("#tForm").addEventListener("submit",e=>{e.preventDefault();const c=$("#tCode")
   tMsg(editId?"已更新交易。":`已新增：${date} ${{buy:"買進",sell:"賣出",in:"轉入"}[side]} ${c} ${fint(sh)} 股 @ ${px}`);resetForm();saveTrades();refreshDivs()});
 function tMsg(t,err){$("#tMsg").innerHTML=`<p class="small ${err?"up":"muted"}" style="margin:6px 0">${esc(t)}</p>`}
 $("#tTable").addEventListener("click",e=>{const ed=e.target.closest("[data-edit]"),dl=e.target.closest("[data-del]");
-  if(ed){const t=trades.find(x=>x.id===ed.dataset.edit);if(!t)return;editId=t.id;$("#tDate").value=t.date||"";$("#tCode").value=t.c;$("#tSide").value=t.side;$("#tPxL").textContent=t.side==="in"?"原始成本（均價）":"成交價";$("#tSh").value=t.sh;$("#tPx").value=t.px;
+  if(ed){const t=trades.find(x=>x.id===ed.dataset.edit);if(!t)return;editId=t.id;$("#tDate").value=t.date||"";$("#tCode").value=t.c;$("#tSide").value=t.side;$("#tSh").value=t.sh;$("#tPx").value=t.px;$("#tTot").value="";sideUI();
     $("#tFee").value=t.fee;$("#tTax").value=t.tax;$("#tFee").dataset.manual="1";$("#tTax").dataset.manual="1";$("#tSubmit").textContent="儲存修改";$("#tCancel").hidden=false;$("#tForm").scrollIntoView({block:"center"});return}
   if(dl){const id=dl.dataset.del;if(delArm!==id){delArm=id;dl.textContent="確認刪除";setTimeout(()=>{if(delArm===id){delArm=null;renderTrades()}},3000);return}
     delArm=null;trades=trades.filter(t=>t.id!==id);tMsg("已刪除一筆交易。");saveTrades()}});

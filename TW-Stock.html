@@ -210,7 +210,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
         <button class="btn sm" id="holdEditBtn" type="button">編輯持股</button>
       </span></h3>
       <div class="livebar" style="margin:0 0 8px"><span class="small muted num" id="holdInfo"></span><label class="small muted chk" for="holdAuto">自動更新<select id="holdAuto" class="sel"><option value="0">關閉（手動）</option><option value="1">每 1 分鐘</option><option value="5">每 5 分鐘</option><option value="15">每 15 分鐘</option><option value="30">每 30 分鐘</option></select></label></div>
-      <p class="note" style="margin:0 0 8px">即時報價需要電腦上的轉接程式 tw_quote_proxy 在執行；沒有執行時，改顯示 FinMind 的最新收盤價。盤中可設定每 1 分鐘自動更新。下單前請以券商 App 的報價為準。</p>
+      <p class="note" style="margin:0 0 8px">即時報價優先使用富果 API（在「持股設定」填入金鑰，手機也能用）；沒有金鑰時改用電腦上的轉接程式 tw_quote_proxy；兩者都沒有時顯示 FinMind 的最新收盤價。盤中可設定每 1 分鐘自動更新。下單前請以券商 App 的報價為準。</p>
       <div class="tscroll"><table id="holdTable" class="htable"></table></div>
       <p class="note">現價來自證交所即時報價，紅點代表盤中即時。今日損益＝（現價－昨收）× 股數。未扣手續費與證交稅。點股票代號可直接打開該檔的完整分析。技術訊號需要逐檔抓兩年日 K，持股多時較花時間（6 小時內抓過的會沿用）。</p>
     </div>
@@ -328,9 +328,10 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
       <div class="ai-out" id="aiPf"><p class="placeholder">分析完成後可產生：組合弱點、過度曝險、隱藏相關性、再平衡方案，以及因應大盤下跌 20% 的避險選項比較。</p></div>
     </div>
     <details class="card" id="cfgCard" open>
-    <summary>設定（即時報價轉接程式、FinMind 權杖、持股匯入匯出）</summary>
+    <summary>設定（富果金鑰、即時報價轉接程式、FinMind 權杖、持股匯入匯出）</summary>
     <div class="vinputs" style="margin-top:10px">
       <label for="cfgWorker" style="flex:1 1 320px">即時報價轉接程式網址（留空＝使用本機 http://127.0.0.1:8787）<input id="cfgWorker" style="width:100%" placeholder="http://127.0.0.1:8787"></label>
+      <label for="cfgFugle" style="flex:1 1 240px">富果 API 金鑰（建議填，手機也能看即時價）<input id="cfgFugle" style="width:100%" type="password" autocomplete="off"></label>
       <label for="cfgToken" style="flex:1 1 240px">FinMind 權杖（選填，可提高查詢上限）<input id="cfgToken" style="width:100%" type="password" autocomplete="off"></label>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm primary" id="cfgSave" type="button">儲存</button><button class="btn sm" id="cfgTest" type="button">測試即時報價</button><span class="small muted" id="cfgMsg"></span></div>
@@ -341,7 +342,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
   </section>
 
 
-  <p class="foot">資料來源：證交所基本市況報導（即時價，經本機轉接程式）、FinMind（日 K、除權息、三大法人、融資融券、營收、財報、本益比、股利、新聞）。技術指標以還原權值價計算。指標由本頁程式計算。以上為依歷史資料與公開資訊的分析，非投資建議，請自行判斷。</p>
+  <p class="foot">資料來源：富果行情 API 或證交所基本市況報導（即時價）、FinMind（日 K、除權息、三大法人、融資融券、營收、財報、本益比、股利、新聞）。技術指標以還原權值價計算。指標由本頁程式計算。以上為依歷史資料與公開資訊的分析，非投資建議，請自行判斷。</p>
 </div>
 
 <script>
@@ -427,6 +428,7 @@ const CFG={get worker(){return((store.get("worker","")||"").trim()||DEFAULT_PROX
 const PROXY_HOSTS=["mis.twse.com.tw"];
 function mcpMsg(e){const c=e&&e.code;
   if(c==="noworker"||c==="noproxy")return"連不到即時報價轉接程式。請確認電腦上的 <b>tw_quote_proxy</b> 正在執行（雙擊「啟動即時報價.bat」），第一次使用時瀏覽器若詢問是否允許存取本機網路，請選允許。";
+  if(c==="fugle")return esc(e.message||"富果即時報價失敗");
   if(c==="net")return"連線失敗："+esc(e.message||"")+"。可能是網路問題、已達 FinMind 查詢上限，或轉接站網址有誤。";
   if(c==="http")return"資料來源回應錯誤："+esc(e.message||"");
   return"抓取失敗："+esc((e&&e.message)||"未知錯誤")}
@@ -457,7 +459,23 @@ async function fetchIndex(){const c=store.get("cache2:^TWII",null);if(c&&Date.no
 const nowTW=()=>new Date(Date.now()+288e5);
 const todayTW=()=>nowTW().toISOString().slice(0,10);
 function isMarketOpen(){const t=nowTW(),d=t.getUTCDay(),m=t.getUTCHours()*60+t.getUTCMinutes();return d>=1&&d<=5&&m>=540&&m<=815}
+async function fetchFugle(codes,key){const out={};let lastErr=null;
+  const tw=us=>us?new Date(Math.floor(us/1000)+288e5).toISOString().slice(11,19):"";
+  await Promise.all(codes.map(async c=>{let r;
+    try{r=await fetch(`https://api.fugle.tw/marketdata/v1.0/stock/intraday/quote/${encodeURIComponent(c)}`,{headers:{"X-API-KEY":key},cache:"no-store"})}catch(e){lastErr={code:"fugle",message:"連不到富果伺服器"};return}
+    if(r.status===401){lastErr={code:"fugle",auth:true,message:"富果 API 金鑰錯誤或已失效，請到「持股設定」檢查"};return}
+    if(r.status===429){lastErr={code:"fugle",message:"富果查詢太頻繁（免費方案每分鐘 60 次），請稍後再試"};return}
+    if(!r.ok){lastErr={code:"fugle",message:`富果回應 ${r.status}（${c}）`};return}
+    const j=await r.json();const n=v=>{const x=parseFloat(v);return isFinite(x)&&x>0?x:null};
+    const bid=n(j.bids&&j.bids[0]&&j.bids[0].price),ask=n(j.asks&&j.asks[0]&&j.asks[0].price);
+    const last=n(j.lastPrice)??n(j.closePrice)??n(j.lastTrade&&j.lastTrade.price);const px=last??(bid&&ask?(bid+ask)/2:null);if(px==null)return;
+    out[c]={px,est:last==null,prev:n(j.referencePrice)??n(j.previousClose),o:n(j.openPrice),h:n(j.highPrice),l:n(j.lowPrice),
+      v:(parseFloat(j.total&&j.total.tradeVolume)||0)*1000,time:tw(j.lastUpdated||(j.lastTrade&&j.lastTrade.time)),date:j.date||todayTW(),name:j.name||"",bid,ask,src:"富果"}}));
+  if(!Object.keys(out).length&&lastErr)throw lastErr;if(lastErr&&lastErr.auth)throw lastErr;return out}
 async function fetchLive(list){
+  const key=(store.get("fuglekey","")||"").trim();
+  if(key){const codes=[...new Set(list.map(x=>x.code))];const r=await fetchFugle(codes,key);S.liveSrc="富果";return r}
+  S.liveSrc="證交所";
   const q=list.map(x=>`${x.otc?"otc":"tse"}_${x.code}.tw`).join("|");
   const t=await browserText(`https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${q}&json=1&delay=0&_=${Date.now()}`);
   const a=t.indexOf("{"),b=t.lastIndexOf("}");let j;try{j=JSON.parse(t.slice(a,b+1))}catch(e){throw{code:"live",message:"即時報價回傳內容無法解析"}}
@@ -1169,7 +1187,7 @@ async function refreshHold(silent){
     const miss=P.filter(p=>!live[p.c]).map(p=>p.c);
     if(!silent)setStatus(miss.length?`已更新即時價，但查不到：${esc(miss.join("、"))}（請確認代號）。`:`已更新 ${P.length} 檔持股的即時價。`,miss.length?"err":"")}
   catch(e){
-    if(e.code==="noproxy"||e.code==="noworker"){try{const out={};for(const p of P){const d=await fmRaw("TaiwanStockPrice",p.c,daysAgo(14));const L=d.at(-1),Pv=d.at(-2);
+    if(e.code==="noproxy"||e.code==="noworker"||(e.code==="fugle"&&!e.auth)){try{const out={};for(const p of P){const d=await fmRaw("TaiwanStockPrice",p.c,daysAgo(14));const L=d.at(-1),Pv=d.at(-2);
           if(L)out[p.c]={px:L.close,prev:Pv?Pv.close:null,o:L.open,h:L.max,l:L.min,v:L.Trading_Volume||0,time:"收盤 "+L.date.slice(5),date:L.date,name:"",est:false,closeOnly:true}}
         S.holdLive={...(S.holdLive||{}),...out};S.holdAt=Date.now();store.set("holdLive",{live:S.holdLive,at:S.holdAt});renderHoldDash();
         if(!silent)setStatus(mcpMsg(e)+"<br>目前先顯示 FinMind 的最新收盤價。","err")}catch(e2){if(!silent)setStatus(mcpMsg(e2),"err")}}
@@ -1213,7 +1231,7 @@ function renderHoldDash(){
       <td class="num">${r.t&&r.t.rsi!=null?fx(r.t.rsi,0):"—"}</td></tr>`).join("")+
     `</tbody><tfoot><tr><td>合計</td><td></td><td></td><td class="num ${cls(td)}">${dn.length?fsign(td):"—"}</td><td></td><td></td><td class="num">${fint(tv)}</td><td class="num">100%</td><td class="num ${cls(tp)}">${kn.length?fsign(tp):"—"}</td><td class="num ${cls(tp)}">${tc?fpct((kv/tc-1)*100,2):"—"}</td><td colspan="3"></td></tr></tfoot>`;
   const at=S.holdAt||store.get("holdLive",{}).at;const ex=!store.get("holdings",null);
-  $("#holdInfo").innerHTML=times.length?`<span class="dot ${isMarketOpen()?"on":""}"></span>報價時間 ${esc(times.at(-1))}${at?`・更新於 ${new Date(at+288e5).toISOString().slice(5,16).replace("T"," ")}`:""}${isMarketOpen()?"":"・目前非交易時段，顯示最後成交價"}`:"尚未取得即時價";
+  $("#holdInfo").innerHTML=times.length?`<span class="dot ${isMarketOpen()?"on":""}"></span>${S.liveSrc?"來源 "+S.liveSrc+"・":""}報價時間 ${esc(times.at(-1))}${at?`・更新於 ${new Date(at+288e5).toISOString().slice(5,16).replace("T"," ")}`:""}${isMarketOpen()?"":"・目前非交易時段，顯示最後成交價"}`:"尚未取得即時價";
   if(ex)$("#holdInfo").innerHTML='<b>目前是範例持股</b>，按「編輯持股」改成你自己的。'+$("#holdInfo").innerHTML;}
 $("#holdLiveBtn").onclick=()=>refreshHold(false);
 $("#holdTechBtn").onclick=()=>refreshHoldTech();
@@ -1241,10 +1259,10 @@ let nameDirty=false;
 $("#nameIn").addEventListener("input",()=>{nameDirty=true});
 $("#codeIn").addEventListener("input",()=>{const c=$("#codeIn").value.trim().toUpperCase();$("#nameIn").value=store.get("names",{})[c]||"";nameDirty=false});
 
-$("#cfgWorker").value=store.get("worker","");$("#cfgToken").value=store.get("fmtoken","");
-$("#cfgSave").onclick=()=>{store.set("worker",$("#cfgWorker").value.trim());store.set("fmtoken",$("#cfgToken").value.trim());$("#cfgMsg").textContent="已儲存。"};
-$("#cfgTest").onclick=async()=>{store.set("worker",$("#cfgWorker").value.trim());$("#cfgMsg").textContent="測試中…";
-  try{const r=await fetchLive([{code:"2330",otc:false}]);$("#cfgMsg").textContent=r["2330"]?`成功：台積電 ${r["2330"].px}（${r["2330"].time}）`:"有連上，但沒有取得報價，請確認 Worker 程式內容。"}
+$("#cfgWorker").value=store.get("worker","");$("#cfgFugle").value=store.get("fuglekey","");$("#cfgToken").value=store.get("fmtoken","");
+$("#cfgSave").onclick=()=>{store.set("fuglekey",$("#cfgFugle").value.trim());store.set("worker",$("#cfgWorker").value.trim());store.set("fmtoken",$("#cfgToken").value.trim());$("#cfgMsg").textContent="已儲存。"};
+$("#cfgTest").onclick=async()=>{store.set("fuglekey",$("#cfgFugle").value.trim());store.set("worker",$("#cfgWorker").value.trim());$("#cfgMsg").textContent="測試中…";
+  try{const r=await fetchLive([{code:"2330",otc:false}]);$("#cfgMsg").textContent=r["2330"]?`成功（來源：${S.liveSrc}）：台積電 ${r["2330"].px}（${r["2330"].time}）`:"有連上，但沒有取得報價，請確認 Worker 程式內容。"}
   catch(e){$("#cfgMsg").innerHTML=mcpMsg(e)}};
 $("#hExport").onclick=()=>{$("#hJson").value=JSON.stringify(holdings);$("#hJson").select()};
 $("#hImport").onclick=()=>{try{const h=JSON.parse($("#hJson").value);if(!Array.isArray(h))throw 0;holdings=h.map(x=>({c:String(x.c||""),sh:String(x.sh??""),cost:String(x.cost??"")}));store.set("holdings",holdings);renderHold();renderHoldDash();$("#cfgMsg").textContent=`已匯入 ${holdings.length} 檔持股。`}catch(e){$("#cfgMsg").textContent="格式不正確，請貼上匯出的內容。"}};

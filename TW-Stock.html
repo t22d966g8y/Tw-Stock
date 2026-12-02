@@ -187,7 +187,7 @@ details.help ul{margin:4px 0 0;padding-left:18px}details.help li{margin:2px 0}de
 .tform{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;align-items:end}
 .tform label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
 .tform input,.tform select{height:36px;border:1px solid var(--line);border-radius:7px;background:var(--surface);padding:0 8px;min-width:0;color:var(--fg);font-size:14px}
-.tbtns{display:flex;gap:6px}.tbtns .btn{flex:1}
+.tbtns{display:flex;gap:6px;min-width:0}.tbtns .btn{flex:1;padding:0 8px;white-space:nowrap;height:36px;min-width:0}.tbtns:has(#tCancel:not([hidden])){grid-column:span 2}
 .htable .go{height:28px;padding:0 10px;font-size:12.5px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit}
 .htable .go:hover{border-color:var(--accent);color:var(--accent)}
 .foot{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
@@ -397,9 +397,9 @@ details.help ul{margin:4px 0 0;padding-left:18px}details.help li{margin:2px 0}de
       <form id="tForm" class="tform" autocomplete="off">
         <label for="tDate">日期<input id="tDate" type="date"></label>
         <label for="tCode">代號<input id="tCode" class="num" placeholder="2883" maxlength="6"></label>
-        <label for="tSide">買賣<select id="tSide"><option value="buy">買進</option><option value="sell">賣出</option></select></label>
+        <label for="tSide">買賣<select id="tSide"><option value="buy">買進</option><option value="sell">賣出</option><option value="in">轉入（換券商）</option></select></label>
         <label for="tSh">股數<input id="tSh" class="num" inputmode="numeric" placeholder="1000"></label>
-        <label for="tPx">成交價<input id="tPx" class="num" inputmode="decimal"></label>
+        <label for="tPx"><span id="tPxL">成交價</span><input id="tPx" class="num" inputmode="decimal"></label>
         <label for="tFee">手續費<input id="tFee" class="num" inputmode="numeric" placeholder="自動"></label>
         <label for="tTax">交易稅<input id="tTax" class="num" inputmode="numeric" placeholder="自動"></label>
         <span class="tbtns"><button class="btn primary" id="tSubmit" type="submit">新增</button><button class="btn" id="tCancel" type="button" hidden>取消</button></span>
@@ -409,7 +409,7 @@ details.help ul{margin:4px 0 0;padding-left:18px}details.help li{margin:2px 0}de
       <div class="tscroll" style="margin-top:8px"><table class="htable" id="tTable"></table></div>
       <h3 style="margin-top:14px">各股彙總（平均成本法）</h3>
       <div class="tscroll"><table class="htable" id="tSum"></table></div>
-      <p class="note">現金股利與配股依你在除息日前一天的持股、從 FinMind 除權息資料自動計算，為稅前金額；實際入帳可能扣除二代健保補充保費（單筆 2 萬元以上扣 2.11%）與匯費。</p>
+      <p class="note">換券商轉過來的股票，「買賣」選「轉入」，價格填原券商的平均成本，日期填轉入日；不會被當成付款，損益行事曆也從轉入當天的市值開始算。<br>現金股利與配股依你在除息日前一天的持股、從 FinMind 除權息資料自動計算，為稅前金額；實際入帳可能扣除二代健保補充保費（單筆 2 萬元以上扣 2.11%）與匯費。</p>
     </div>
     <div class="grid2">
       <div class="card"><h3><span>組合摘要</span><button class="btn sm primary" id="pfBtn" type="button">分析組合風險</button></h3><div id="pfSum"><p class="muted small">按「分析組合風險」後，這裡會顯示組合波動、Beta、大盤跌 20% 的估計跌幅、集中度與各檔風險貢獻。</p></div></div>
@@ -1415,7 +1415,7 @@ function ledger(){const today=todayTW(),by={};
         if(stk>0){sh+=stk;stockRecv+=stk}
         divLog.push({ex:x.date,pay:x.e.pay,held,cash,stk,per:x.e.cash,stkPer:x.e.stock,paid:!x.e.pay||x.e.pay<=today});continue}
       const t=x.t,n=+t.sh,px=+t.px,fee=+t.fee||0,tax=+t.tax||0;started=true;
-      if(t.side==="buy"){sh+=n;cost+=n*px+fee;costG+=n*px;invested+=n*px+fee;investedG+=n*px}
+      if(t.side==="buy"||t.side==="in"){sh+=n;cost+=n*px+fee;costG+=n*px;invested+=n*px+fee;investedG+=n*px}
       else if(sh>0){const n2=Math.min(n,sh),avg=cost/sh,avgG=costG/sh;realized+=n2*px-fee-tax-avg*n2;realizedG+=n2*px-avgG*n2;cost-=avg*n2;costG-=avgG*n2;sh-=n2;if(sh<1e-9){sh=0;cost=0;costG=0}}}
     out[c]={c,sh,cost,costG,realizedG,investedG,avg:sh?cost/sh:null,realized,cashRecv,cashPend,stockRecv,invested,divLog,undated:by[c].some(x=>x.k===1&&!x.t.date)}}
   return out}
@@ -1448,7 +1448,9 @@ function divForecast(){const today=todayTW(),yAgo=new Date(Date.now()-365*864e5+
 let editId=null,delArm=null;
 function fillAuto(){const c=$("#tCode").value.trim().toUpperCase(),sh=parseFloat($("#tSh").value),px=parseFloat($("#tPx").value);
   if(!(sh>0&&px>0))return;if(!$("#tFee").dataset.manual)$("#tFee").value=autoFee(px,sh);
-  if(!$("#tTax").dataset.manual)$("#tTax").value=$("#tSide").value==="sell"?autoTax(c,px,sh):0}
+  if(!$("#tTax").dataset.manual)$("#tTax").value=$("#tSide").value==="sell"?autoTax(c,px,sh):0;
+  if($("#tSide").value==="in"){if(!$("#tFee").dataset.manual)$("#tFee").value=0;if(!$("#tTax").dataset.manual)$("#tTax").value=0}}
+$("#tSide").addEventListener("change",()=>{$("#tPxL").textContent=$("#tSide").value==="in"?"原始成本（均價）":"成交價"});
 for(const id of["tCode","tSh","tPx","tSide"])$("#"+id).addEventListener("input",fillAuto);
 for(const id of["tFee","tTax"])$("#"+id).addEventListener("input",e=>{e.target.dataset.manual=e.target.value?"1":""});
 $("#feeDisc").value=store.get("feeDisc","");$("#feeDisc").addEventListener("input",()=>{store.set("feeDisc",$("#feeDisc").value.trim());$("#tFee").dataset.manual="";fillAuto()});
@@ -1461,10 +1463,10 @@ $("#tForm").addEventListener("submit",e=>{e.preventDefault();const c=$("#tCode")
   if(exampleTrades&&!store.get("trades",null))trades=[];
   const rec={id:editId||("t"+Date.now()),c,date,side,sh,px,fee,tax};
   if(editId)trades=trades.map(t=>t.id===editId?rec:t);else trades.push(rec);
-  tMsg(editId?"已更新交易。":`已新增：${date} ${side==="buy"?"買進":"賣出"} ${c} ${fint(sh)} 股 @ ${px}`);resetForm();saveTrades();refreshDivs()});
+  tMsg(editId?"已更新交易。":`已新增：${date} ${{buy:"買進",sell:"賣出",in:"轉入"}[side]} ${c} ${fint(sh)} 股 @ ${px}`);resetForm();saveTrades();refreshDivs()});
 function tMsg(t,err){$("#tMsg").innerHTML=`<p class="small ${err?"up":"muted"}" style="margin:6px 0">${esc(t)}</p>`}
 $("#tTable").addEventListener("click",e=>{const ed=e.target.closest("[data-edit]"),dl=e.target.closest("[data-del]");
-  if(ed){const t=trades.find(x=>x.id===ed.dataset.edit);if(!t)return;editId=t.id;$("#tDate").value=t.date||"";$("#tCode").value=t.c;$("#tSide").value=t.side;$("#tSh").value=t.sh;$("#tPx").value=t.px;
+  if(ed){const t=trades.find(x=>x.id===ed.dataset.edit);if(!t)return;editId=t.id;$("#tDate").value=t.date||"";$("#tCode").value=t.c;$("#tSide").value=t.side;$("#tPxL").textContent=t.side==="in"?"原始成本（均價）":"成交價";$("#tSh").value=t.sh;$("#tPx").value=t.px;
     $("#tFee").value=t.fee;$("#tTax").value=t.tax;$("#tFee").dataset.manual="1";$("#tTax").dataset.manual="1";$("#tSubmit").textContent="儲存修改";$("#tCancel").hidden=false;$("#tForm").scrollIntoView({block:"center"});return}
   if(dl){const id=dl.dataset.del;if(delArm!==id){delArm=id;dl.textContent="確認刪除";setTimeout(()=>{if(delArm===id){delArm=null;renderTrades()}},3000);return}
     delArm=null;trades=trades.filter(t=>t.id!==id);tMsg("已刪除一筆交易。");saveTrades()}});
@@ -1472,8 +1474,8 @@ function renderTrades(){const L=S.ledger||{},ex=exampleTrades&&!store.get("trade
   const list=[...trades].sort((a,b)=>(b.date||"9")<(a.date||"9")?-1:1);
   $("#tNote").innerHTML=(ex?'<b>目前是範例交易</b>，新增第一筆你自己的交易後，範例會自動清除。':"")+(trades.some(t=>!t.date)?'<b>有交易缺少日期</b>（從舊版持股轉入的期初持股）。請按「編輯」補上買進日期，股利才算得出來。':"");
   $("#tTable").innerHTML=list.length?`<thead><tr><th>日期</th><th>股票</th><th>買賣</th><th>股數</th><th>成交價</th><th>手續費</th><th>交易稅</th><th>收付金額</th><th></th></tr></thead><tbody>`+
-    list.map(t=>{const amt=t.side==="buy"?-(t.sh*t.px+(+t.fee||0)):(t.sh*t.px-(+t.fee||0)-(+t.tax||0));return`<tr><td class="num">${t.date||'<span class="up">未填</span>'}</td><td class="num">${esc(t.c)}</td><td class="${t.side==="buy"?"up":"down"}">${t.side==="buy"?"買進":"賣出"}</td>
-      <td class="num">${fint(t.sh)}</td><td class="num">${fx(t.px)}</td><td class="num">${fint(t.fee)}</td><td class="num">${fint(t.tax)}</td><td class="num"><span class="small muted">${amt<0?"應付":"應收"}</span> ${fint(Math.abs(amt))}</td>
+    list.map(t=>{const amt=t.side==="buy"?-(t.sh*t.px+(+t.fee||0)):(t.sh*t.px-(+t.fee||0)-(+t.tax||0));return`<tr><td class="num">${t.date||'<span class="up">未填</span>'}</td><td class="num">${esc(t.c)}</td><td class="${t.side==="buy"?"up":t.side==="sell"?"down":""}">${{buy:"買進",sell:"賣出",in:"轉入"}[t.side]}</td>
+      <td class="num">${fint(t.sh)}</td><td class="num">${fx(t.px)}</td><td class="num">${fint(t.fee)}</td><td class="num">${fint(t.tax)}</td><td class="num"><span class="small muted">${t.side==="in"?"成本":amt<0?"應付":"應收"}</span> ${fint(Math.abs(amt))}</td>
       <td style="white-space:nowrap"><button class="go" type="button" data-edit="${esc(t.id)}">編輯</button> <button class="go" type="button" data-del="${esc(t.id)}">刪除</button></td></tr>`}).join("")+"</tbody>":'<tbody><tr><td class="muted">還沒有交易紀錄。</td></tr></tbody>';
   const S2=Object.values(L).sort((a,b)=>a.c<b.c?-1:1);
   $("#tSum").innerHTML=S2.length?`<thead><tr><th>股票</th><th>目前股數</th><th>平均成本</th><th>已實現損益</th><th>已領現金股利</th><th>待入帳股利</th><th>配股</th></tr></thead><tbody>`+
@@ -1484,7 +1486,7 @@ $("#tExport").onclick=()=>{const data={app:"台股分析台",version:2,exportedA
 $("#tImportBtn").onclick=()=>$("#tImport").click();
 $("#tImport").onchange=async()=>{const f=$("#tImport").files[0];if(!f)return;try{const j=JSON.parse(await f.text());let tr=null;
     if(Array.isArray(j))tr=j.filter(h=>h&&h.c&&parseFloat(h.sh)>0).map((h,i)=>({id:"m"+Date.now()+i,c:String(h.c).toUpperCase(),date:"",side:"buy",sh:parseFloat(h.sh),px:parseFloat(h.cost)||0,fee:0,tax:0}));
-    else if(j&&Array.isArray(j.trades))tr=j.trades.filter(t=>t&&t.c&&t.sh>0&&(t.side==="buy"||t.side==="sell")).map((t,i)=>({id:t.id||("i"+Date.now()+i),c:String(t.c).toUpperCase(),date:t.date||"",side:t.side,sh:+t.sh,px:+t.px||0,fee:+t.fee||0,tax:+t.tax||0}));
+    else if(j&&Array.isArray(j.trades))tr=j.trades.filter(t=>t&&t.c&&t.sh>0&&(t.side==="buy"||t.side==="sell"||t.side==="in")).map((t,i)=>({id:t.id||("i"+Date.now()+i),c:String(t.c).toUpperCase(),date:t.date||"",side:t.side,sh:+t.sh,px:+t.px||0,fee:+t.fee||0,tax:+t.tax||0}));
     if(!tr)throw 0;trades=tr;if(j.feeDisc!=null){store.set("feeDisc",j.feeDisc);$("#feeDisc").value=j.feeDisc}if(j.valcfg)store.set("valcfg",j.valcfg);
     saveTrades();refreshDivs(true);tMsg(`已從備份檔還原 ${tr.length} 筆交易。`)}catch(e){tMsg("檔案格式不正確，請選擇台股分析台下載的備份檔。",1)}finally{$("#tImport").value=""}};
 deriveHoldings();resetForm();
@@ -1514,14 +1516,15 @@ function buildDaily(px,start){const today=todayTW(),L=S.holdLive||{},dates=new S
   for(const t of trades)(by[t.c]=by[t.c]||[]).push(t);
   for(const c in by){const P=px[c]||{},q=L[c],liveToday=q&&q.date===today&&q.px?q.px:null;
     const tr=by[c].filter(t=>t.date).sort((a,b)=>a.date<b.date?-1:1),ev=(S.divs[c]?.events||[]).filter(e=>e.ex);
-    let sh=by[c].filter(t=>!t.date).reduce((s,t)=>s+(t.side==="buy"?+t.sh:-t.sh),0),prev=null,ti=0;
+    let sh=by[c].filter(t=>!t.date).reduce((s,t)=>s+(t.side!=="sell"?+t.sh:-t.sh),0),prev=null,ti=0;
     const pre=Object.keys(P).filter(d=>d<start).sort();if(pre.length)prev=P[pre.at(-1)];
-    while(ti<tr.length&&tr[ti].date<start){const t=tr[ti++];sh+=t.side==="buy"?+t.sh:-Math.min(+t.sh,sh)}
+    while(ti<tr.length&&tr[ti].date<start){const t=tr[ti++];sh+=t.side!=="sell"?+t.sh:-Math.min(+t.sh,sh)}
     for(const d of D){const RO=retOpt();let close=P[d]??(d===today?liveToday:null);if(d===today&&liveToday)close=liveToday;
       const sh0=sh,base=prev;let flow=0,div=0,buy=0,acts=[];
       for(const e of ev)if(e.ex===d&&sh>0){if(e.cash>0){if(RO.div)div+=sh*e.cash;acts.push("除息 "+e.cash+" 元")}if(e.stock>0){sh+=Math.floor(sh*e.stock/10);acts.push("配股 "+e.stock+" 元")}}
       while(ti<tr.length&&tr[ti].date<=d){const t=tr[ti++],n=+t.sh,p=+t.px,fee=RO.fee?+t.fee||0:0,tax=RO.fee?+t.tax||0:0;
-        if(t.side==="buy"){sh+=n;flow-=n*p+fee;buy+=n*p+fee;acts.push(`買 ${n.toLocaleString()} 股@${p}`)}else{const n2=Math.min(n,sh);sh-=n2;flow+=n2*p-fee-tax;acts.push(`賣 ${n2.toLocaleString()} 股@${p}`)}}
+        if(t.side==="in"){const mv=n*(close??p);sh+=n;flow-=mv;buy+=mv;acts.push(`轉入 ${n.toLocaleString()} 股（原始成本 ${p}）`)}
+        else if(t.side==="buy"){sh+=n;flow-=n*p+fee;buy+=n*p+fee;acts.push(`買 ${n.toLocaleString()} 股@${p}`)}else{const n2=Math.min(n,sh);sh-=n2;flow+=n2*p-fee-tax;acts.push(`賣 ${n2.toLocaleString()} 股@${p}`)}}
       if(close==null){if(flow||div){close=prev}else{continue}}
       if(close==null)continue;
       const pnl=sh*close-(base!=null?sh0*base:sh0*close)+flow+div;prev=close;

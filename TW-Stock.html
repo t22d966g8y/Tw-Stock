@@ -143,6 +143,7 @@ textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:
 .dot.on{background:var(--up)}
 .idxbar{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 10px;padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:14px}.idx{display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap}.idx b{font-size:16px}
 @media (max-width:640px){.idxbar{flex-direction:column;gap:6px;font-size:13px}.idx{gap:2px 6px;flex-wrap:wrap;white-space:normal}.idx b{font-size:15px}.idx>span{white-space:nowrap}.idx .small{flex-basis:100%;font-size:11.5px;margin-top:-2px}}
+.tbar{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:10px 0 4px}.tbar .sel{max-width:220px}.tmore{display:flex;gap:8px;justify-content:center;margin-top:8px}.tmore:empty{display:none}
 .retopts{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:0 0 8px}.retopts .chk{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 details.help{margin-top:8px;font-size:12.5px;color:var(--muted)}details.help>summary{cursor:pointer;width:max-content;list-style:none;padding:2px 0;user-select:none}
 details.help>summary::-webkit-details-marker{display:none}details.help>summary::before{content:"ⓘ ";}details.help[open]>summary{color:var(--fg)}
@@ -407,7 +408,9 @@ details.help ul{margin:4px 0 0;padding-left:18px}details.help li{margin:2px 0}de
       </form>
       <p class="small muted" style="margin:6px 0 0"><label for="feeDisc">手續費折扣 <input id="feeDisc" class="num" inputmode="decimal" placeholder="例 0.28" style="width:70px;height:28px;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:0 6px"></label>（2.8 折填 0.28，留空＝不打折）。手續費、交易稅會自動帶入，可依券商對帳單修改。股數以「股」為單位，1 張＝1,000 股。</p>
       <div id="tMsg"></div>
-      <div class="tscroll" style="margin-top:8px"><table class="htable" id="tTable"></table></div>
+      <div class="tbar" id="tBar"></div>
+      <div class="tscroll"><table class="htable" id="tTable"></table></div>
+      <div class="tmore" id="tMore"></div>
       <h3 style="margin-top:14px">各股彙總（平均成本法）</h3>
       <div class="tscroll"><table class="htable" id="tSum"></table></div>
       <p class="note">換券商轉過來的股票，「買賣」選「轉入」，填新券商帳上的成本總額（或均價），日期填轉入日；不會被當成付款，損益行事曆也從轉入當天的市值開始算。<br>現金股利與配股依你在除息日前一天的持股、從 FinMind 除權息資料自動計算，為稅前金額；實際入帳可能扣除二代健保補充保費（單筆 2 萬元以上扣 2.11%）與匯費。</p>
@@ -1481,8 +1484,13 @@ $("#tTable").addEventListener("click",e=>{const ed=e.target.closest("[data-edit]
     $("#tFee").value=t.fee;$("#tTax").value=t.tax;$("#tFee").dataset.manual="1";$("#tTax").dataset.manual="1";$("#tSubmit").textContent="儲存修改";$("#tCancel").hidden=false;$("#tForm").scrollIntoView({block:"center"});return}
   if(dl){const id=dl.dataset.del;if(delArm!==id){delArm=id;dl.textContent="確認刪除";setTimeout(()=>{if(delArm===id){delArm=null;renderTrades()}},3000);return}
     delArm=null;trades=trades.filter(t=>t.id!==id);tMsg("已刪除一筆交易。");saveTrades()}});
+$("#tBar").addEventListener("change",e=>{if(e.target.id==="tFilter"){S.tF=e.target.value;S.tN=10;renderTrades()}});
+$("#tMore").addEventListener("click",e=>{const b=e.target.closest("[data-tn]");if(!b)return;S.tN=+b.dataset.tn;renderTrades();if(S.tN===10)$("#tBar").scrollIntoView({block:"nearest"})});
 function renderTrades(){const L=S.ledger||{},ex=exampleTrades&&!store.get("trades",null);
-  const list=[...trades].sort((a,b)=>(b.date||"9")<(a.date||"9")?-1:1);
+  const all=[...trades].sort((a,b)=>(b.date||"9")<(a.date||"9")?-1:1),codes=[...new Set(all.map(t=>t.c))].sort(),nm=store.get("names",{});
+  if(S.tF&&!codes.includes(S.tF))S.tF="";const fl=S.tF?all.filter(t=>t.c===S.tF):all,N=S.tN||10,list=fl.slice(0,N);
+  $("#tBar").innerHTML=all.length?`<label class="small muted">股票 <select id="tFilter" class="sel"><option value="">全部（${all.length} 筆）</option>${codes.map(c=>`<option value="${esc(c)}"${c===S.tF?" selected":""}>${esc(c)} ${esc(nm[c]||"")}（${all.filter(t=>t.c===c).length}）</option>`).join("")}</select></label><span class="small muted">顯示最近 ${list.length} 筆，共 ${fl.length} 筆</span>`:"";
+  $("#tMore").innerHTML=fl.length>N?`<button class="btn sm" type="button" data-tn="${N+20}">再顯示 20 筆</button><button class="btn sm" type="button" data-tn="9999">全部顯示</button>`:N>10&&fl.length>10?`<button class="btn sm" type="button" data-tn="10">收合</button>`:"";
   $("#tNote").innerHTML=(ex?'<b>目前是範例交易</b>，新增第一筆你自己的交易後，範例會自動清除。':"")+(trades.some(t=>!t.date)?'<b>有交易缺少日期</b>（從舊版持股轉入的期初持股）。請按「編輯」補上買進日期，股利才算得出來。':"");
   $("#tTable").innerHTML=list.length?`<thead><tr><th>日期</th><th>股票</th><th>買賣</th><th>股數</th><th>成交價</th><th>手續費</th><th>交易稅</th><th>收付金額</th><th></th></tr></thead><tbody>`+
     list.map(t=>{const amt=t.side==="buy"?-(t.sh*t.px+(+t.fee||0)):(t.sh*t.px-(+t.fee||0)-(+t.tax||0));return`<tr><td class="num">${t.date||'<span class="up">未填</span>'}</td><td class="num">${esc(t.c)}</td><td class="${t.side==="buy"?"up":t.side==="sell"?"down":""}">${{buy:"買進",sell:"賣出",in:"轉入"}[t.side]}</td>

@@ -791,23 +791,30 @@ async function gemErr(r){let m="";try{m=(await r.json()).error?.message||""}catc
   if(r.status===403)return"這把 Gemini 金鑰沒有權限使用此模型或 API。";
   if(r.status===404)return"找不到所選的 Gemini 模型，請到「持股設定」按「載入模型」重新選擇。";
   return`Gemini 回應錯誤 ${r.status}${m?"："+esc(m):""}`}
+function gemCandidates(model){const all=store.get("gemmodels",[])||[],score=m=>(/flash/.test(m)&&!/lite/.test(m)?3:/lite/.test(m)?2:/pro/.test(m)?1:0)*10-(/preview|exp/.test(m)?5:0)+parseFloat((m.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);
+  return[model,...all.filter(m=>m!==model).sort((a,b)=>score(b)-score(a))].slice(0,5)}
 async function runAI(outSel,btnSel,stopSel,prompt){const out=$(outSel),btn=$(btnSel),stop=$(stopSel);
   const key=(store.get("gemkey","")||"").trim(),model=(store.get("gemmodel","")||"").trim();
   if(!key||!model){copyPromptUI(out,prompt,key&&!model?"尚未選擇 Gemini 模型，請到「持股設定」按「載入模型」。也可以先複製下方提示詞貼到 AI 對話：":null);return}
   const ctl=new AbortController();btn.disabled=true;stop.hidden=false;stop.onclick=()=>ctl.abort();
-  out.innerHTML=`<p class="placeholder">Gemini（${esc(model)}）分析中…</p>`;let text="";
-  try{const r=await fetch(`${GEM}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,{method:"POST",signal:ctl.signal,
-      headers:{"x-goog-api-key":key,"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.3}})});
-    if(!r.ok){out.innerHTML=`<p class="note keep">${await gemErr(r)}</p>`;return}
-    const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
-    for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
-      while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith("data:"))continue;
-        try{const j=JSON.parse(line.slice(5));const parts=j.candidates?.[0]?.content?.parts||[];for(const pt of parts)if(pt.text&&!pt.thought)text+=pt.text;
-          const fr=j.candidates?.[0]?.finishReason;if(fr&&fr!=="STOP"&&fr!=="MAX_TOKENS")text+=`\n\n（回應中止：${fr}）`}catch(e){}}
-      if(text)out.innerHTML=md(text)}
-    if(!text)out.innerHTML='<p class="note keep">Gemini 沒有回傳內容，請再試一次或換一個模型。</p>';
-    else out.innerHTML=md(text)+`<p class="note keep">由 Gemini（${esc(model)}）產生。</p>`}
-  catch(e){if(e.name==="AbortError")out.innerHTML=text?md(text)+'<p class="note keep">已停止。</p>':"";else out.innerHTML=(text?md(text):"")+`<p class="note keep">連線中斷：${esc(e.message||"")}</p>`}
+  const cands=gemCandidates(model),busy=[];let text="",used=model,lastErr="";
+  try{
+    for(const m of cands){used=m;
+      out.innerHTML=`<p class="placeholder">${busy.length?`${esc(busy.join("、"))} 忙碌中，改用 ${esc(m)}…`:`Gemini（${esc(m)}）分析中…`}</p>`;
+      const r=await fetch(`${GEM}/models/${encodeURIComponent(m)}:streamGenerateContent?alt=sse`,{method:"POST",signal:ctl.signal,
+        headers:{"x-goog-api-key":key,"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.3}})});
+      if(!r.ok){lastErr=await gemErr(r);if([429,500,502,503,504,404].includes(r.status)){busy.push(m);continue}out.innerHTML=`<p class="note keep">${lastErr}</p>`;return}
+      const rd=r.body.getReader(),dec=new TextDecoder();let buf="",sErr=false;
+      rl:for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+        while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith("data:"))continue;
+          try{const j=JSON.parse(line.slice(5));if(j.error&&!text){sErr=true;lastErr=esc(j.error.message||"");try{rd.cancel()}catch(_){}break rl}const parts=j.candidates?.[0]?.content?.parts||[];for(const pt of parts)if(pt.text&&!pt.thought)text+=pt.text;
+            const fr=j.candidates?.[0]?.finishReason;if(fr&&fr!=="STOP"&&fr!=="MAX_TOKENS")text+=`\n\n（回應中止：${fr}）`}catch(e){}}
+        if(text)out.innerHTML=md(text)}
+      if(sErr){busy.push(m);continue}
+      break}
+    if(!text){out.innerHTML=busy.length===cands.length?`<p class="note keep">試了 ${cands.length} 個模型都忙碌或達上限（${esc(cands.join("、"))}），請過幾分鐘再按一次。${cands.length<2?"到「持股設定」按「載入模型」後，就能在忙碌時自動改用其他模型。":""}<br>${lastErr}</p>`:'<p class="note keep">Gemini 沒有回傳內容，請再試一次或換一個模型。</p>';return}
+    out.innerHTML=md(text)+`<p class="note keep">由 Gemini（${esc(used)}）產生。${busy.length?`原本選的 ${esc(busy.join("、"))} 忙碌，已自動改用。`:""}</p>`}
+  catch(e){if(e.name==="AbortError")out.innerHTML=text?md(text)+'<p class="note keep">已停止。</p>':"";else out.innerHTML=(text?md(text):"")+`<p class="note keep">連線中斷：${esc(e.message||"模型忙碌")}，請再試一次。</p>`}
   finally{btn.disabled=false;stop.hidden=true}}
 const RULES=`規則：只使用下方提供的數據，不得自行編造任何價格、指標或財報數字；資料沒有的就說沒有。使用繁體中文。格式只用「### 標題」「- 條列」「1. 編號」「**粗體**」，不要表格。台股慣例紅漲綠跌。最後一行固定寫：「以上為依歷史資料與公開資訊的分析，非投資建議，請自行判斷。」`;
 function techPayload(){const A=S.D,b=A.bars;return{代號:S.demo?"範例（模擬資料）":S.code,名稱:S.name||S.meta?.en||"",資料截止日:b.at(-1).date,
